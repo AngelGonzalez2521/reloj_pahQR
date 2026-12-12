@@ -25,3 +25,6 @@ liq=(st,y,mo)=>{
  const last=hoy.startsWith(mes)?new Date().getDate():ult;
  return{N,X,sh:N,fal,sc:sched(st),rate,xr,hab,ext,des:0,tot,liq:Math.ceil(tot-1e-9),last};
 };
+// Las faltas se cuentan desde el dia 1 del mes en que se creo el funcionario
+const estado=stat;
+stat=(st,d)=>estado({...st,since:(st.since||d).slice(0,7)+'-01'},d);
