@@ -1,9 +1,0 @@
-RELOJ PAH! QUE RICO - pasos (una sola vez)
-1. console.firebase.google.com > Crear proyecto (plan gratuito Spark, no pide tarjeta).
-2. Build > Firestore Database > Crear base de datos. En Reglas pegar firestore.rules y Publicar.
-3. Build > Authentication > Correo/contrasena: activar. Usuarios > Agregar usuario (tu correo y clave de administrador).
-   Authentication > Configuracion > Dominios autorizados: agregar angelgonzalez2521.github.io
-4. Configuracion del proyecto > Tus apps > Web (</>) > copiar la configuracion y pegarla en firebase-config.js
-5. Settings > Pages > Branch main, carpeta root.
-6. Administrador: https://angelgonzalez2521.github.io/reloj_pahQR/
-   Tablet: https://angelgonzalez2521.github.io/reloj_pahQR/reloj.html > menu de Chrome > Instalar aplicacion.
