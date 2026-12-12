@@ -1,0 +1,1 @@
+const SB={url:"PEGAR_URL_DEL_PROYECTO",key:"PEGAR_ANON_PUBLIC_KEY"};
