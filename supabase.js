@@ -1,6 +1,7 @@
 const FB={};
 (()=>{
 const sb=supabase.createClient(SB.url,SB.key),q=()=>sb.from('docs');
+window.sbRpc=(f,a)=>sb.rpc(f,a);
 const db={
  doc(p){const[c,id]=p.split('/');return{
   async set(d){const{error}=await q().upsert({col:c,id,data:d});if(error)throw error},
