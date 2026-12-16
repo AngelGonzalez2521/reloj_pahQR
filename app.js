@@ -54,7 +54,7 @@ function tablet(){const a=$('#app');
  if(T.s==='home')a.innerHTML=`<div class="tb"><h2>PAH! QUE RICO</h2><button class="p big" data-a="t1">MARCAR</button></div>`;
  else if(T.s==='opt')a.innerHTML=`<div class="tb"><button class="p big" data-a="t2">Ingresar número</button><button class="big" data-a="t3">Escanear</button><button data-a="t0">Atrás</button></div>`;
  else if(T.s==='num')a.innerHTML=`<div class="tb"><div class="num">${'•'.repeat(T.v.length)||'&nbsp;'}</div><div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="x">⌫</button><button data-k="0">0</button><button class="p" data-k="ok">OK</button></div><button data-a="t0">Atrás</button></div>`;
- else if(T.s==='scan')a.innerHTML=`<div class="tb"><video id="vid" playsinline muted style="width:min(90vw,420px);border-radius:12px;display:none"></video><div class="mu" id="sm">Abriendo cámara…</div><label class="big" style="background:var(--ac);color:#fff;border-radius:8px;cursor:pointer">Sacar foto al código<input id="cam" type="file" accept="image/*" capture="environment" hidden></label><button data-a="t0">Atrás</button></div>`;
+ else if(T.s==='scan')a.innerHTML=`<div class="tb"><video id="vid" playsinline muted style="width:min(90vw,520px);border-radius:12px;display:none;transform:scaleX(-1)"></video><div class="mu" id="sm">Abriendo cámara…</div><label class="big" style="background:var(--ac);color:#fff;border-radius:8px;cursor:pointer">Sacar foto al código<input id="cam" type="file" accept="image/*" capture="user" hidden></label><button data-a="t0">Atrás</button></div>`;
  else if(T.s==='ok')a.innerHTML=`<div class="tb"><div class="tick">✔</div><h2>${esc(T.v)}</h2></div>`;
  else a.innerHTML=`<div class="tb"><div class="bad">${esc(T.v)}</div></div>`}
 function res(r){const m={bad:'El número está mal',no:'No puede marcar',x2:'No se pudo leer el código, intente de nuevo'};if(r==='in'||r==='out'){T={s:'ok',v:r==='in'?'Entrada registrada':'Salida registrada'}}else T={s:'err',v:m[r]||'Error, intente de nuevo'};tablet();setTimeout(()=>{T={s:'home',v:''};tablet()},2500)}
@@ -68,9 +68,17 @@ async function marcar(num){const st=list().find(x=>x.num===String(num).trim());i
 async function decImg(f){const bm=await createImageBitmap(f);if('BarcodeDetector'in window){try{const r=await new BarcodeDetector().detect(bm);if(r.length)return r[0].rawValue}catch(e){}}
  if(window.jsQR){const c=document.createElement('canvas'),k=Math.min(1,1400/Math.max(bm.width,bm.height));c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const x=c.getContext('2d');x.drawImage(bm,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height),q=jsQR(d.data,d.width,d.height);if(q)return q.data}return null}
 async function scan(){T={s:'scan',v:''};tablet();const v=$('#vid'),sm=$('#sm');
- try{if(!navigator.mediaDevices||!('BarcodeDetector'in window))throw 0;stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.style.display='';sm.textContent='Apunte al código QR o de barras';v.srcObject=stream;await v.play();const bd=new BarcodeDetector();
-  while(T.s==='scan'){const c=await bd.detect(v).catch(()=>[]);if(c.length){stopc();res(await marcar(c[0].rawValue));return}await new Promise(r=>setTimeout(r,300))}}
- catch(e){stopc();if(T.s==='scan'&&sm.isConnected)sm.textContent='Toque el botón y saque una foto al código.'}}
+ try{if(!navigator.mediaDevices)throw 0;
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+  if(T.s!=='scan'){stopc();return}
+  v.style.display='';sm.textContent='Muestre el código frente a la cámara';v.srcObject=stream;await v.play();
+  const bd='BarcodeDetector'in window?new BarcodeDetector():null,cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  while(T.s==='scan'){let val=null;
+   if(bd){const c=await bd.detect(v).catch(()=>[]);if(c.length)val=c[0].rawValue}
+   else if(window.jsQR&&v.videoWidth){cv.width=v.videoWidth;cv.height=v.videoHeight;cx.drawImage(v,0,0);const d=cx.getImageData(0,0,cv.width,cv.height),q=jsQR(d.data,d.width,d.height);if(q)val=q.data}
+   if(val){stopc();res(await marcar(val));return}
+   await new Promise(r=>setTimeout(r,250))}}
+ catch(e){stopc();const s=$('#sm');if(T.s==='scan'&&s)s.textContent='No se pudo abrir la cámara. Toque el botón y saque una foto al código.'}}
 function stopc(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
 const A={
  add(){V={v:'add'}},back(){V={v:'home'}},hist(){V={v:'hist',sel:V.sel||V.sid}},cerr(){V.day=null},
@@ -102,6 +110,6 @@ document.addEventListener('change',async e=>{const t=e.target,f=t.dataset.f;
  if(f==='rest'){const s=new Set(st.rest||[]);t.checked?s.add(+t.dataset.w):s.delete(+t.dataset.w);db.doc('staff/'+id).update({rest:[...s]})}
  else db.doc('staff/'+id).update({[f]:f==='rate'||f==='xrate'?+t.value:t.value})});
 function sub(c){db.collection(c).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S[c]=o;if(!(T.s==='num'||T.s==='scan'))render()},()=>{})}
-let auth,subd=0;try{firebase.initializeApp(FB);db=firebase.firestore();auth=firebase.auth()}catch(e){$('#app').innerHTML='<div class="tb">Falta configurar firebase-config.js</div>'}
+let auth,subd=0;try{firebase.initializeApp(FB);db=firebase.firestore();auth=firebase.auth()}catch(e){$('#app').innerHTML='<div class="tb">Falta configurar la conexión</div>'}
 if(db){const go=()=>{if(!subd){subd=1;['staff','auth','marks'].forEach(sub)}};if(tab){go();render()}else auth.onAuthStateChanged(u=>{canEdit=!!u;if(u)go();render()})}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
